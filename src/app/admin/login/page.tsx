@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import NammaLogo from '@/components/NammaLogo';
@@ -26,6 +26,11 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    setEmail('');
+    setPassword('');
+  }, []);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,20 +102,30 @@ export default function AdminLoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleAdminLogin} className="space-y-4">
+          <form onSubmit={handleAdminLogin} autoComplete="off" className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">Store Admin Email</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
+                  name="staff_identifier"
                   required
-                  autoComplete="username"
+                  readOnly
+                  autoComplete="off"
                   autoCapitalize="none"
                   autoCorrect="off"
+                  data-lpignore="true"
+                  data-form-type="other"
                   value={email}
+                  onMouseDown={(e) => {
+                    e.currentTarget.readOnly = false;
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.readOnly = false;
+                  }}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@purepicks.com"
+                  placeholder="Enter staff email"
                   className="w-full pl-10 pr-3.5 py-3 sm:py-2.5 text-base sm:text-xs rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-medium bg-gray-50/40 focus:bg-white transition"
                 />
               </div>
@@ -122,11 +137,21 @@ export default function AdminLoginPage() {
                 <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="staff_secret"
                   required
-                  autoComplete="current-password"
+                  readOnly
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-form-type="other"
                   value={password}
+                  onMouseDown={(e) => {
+                    e.currentTarget.readOnly = false;
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.readOnly = false;
+                  }}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   className="w-full pl-10 pr-11 py-3 sm:py-2.5 text-base sm:text-xs rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-medium bg-gray-50/40 focus:bg-white transition"
                 />
                 <button

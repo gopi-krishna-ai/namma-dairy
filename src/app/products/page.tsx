@@ -11,12 +11,14 @@ interface ProductsPageProps {
   searchParams: {
     category?: string;
     search?: string;
+    cutGroup?: string;
   };
 }
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const currentCategorySlug = searchParams.category || 'all';
   const searchQuery = searchParams.search || '';
+  const cutGroup = (searchParams.cutGroup || 'all').toLowerCase();
 
   const categories = await prisma.category.findMany({
     orderBy: { orderIndex: 'asc' },
@@ -31,6 +33,22 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     where.category = { slug: currentCategorySlug };
   }
 
+  if (currentCategorySlug === 'fresh-chicken' && cutGroup !== 'all') {
+    if (cutGroup === 'fresh') {
+      where.slug = { startsWith: 'fresh-chicken-' };
+      where.NOT = { slug: 'fresh-chicken-keema-mince' };
+    } else if (cutGroup === 'tender') {
+      where.slug = { startsWith: 'tender-chicken-' };
+    } else if (cutGroup === 'country') {
+      where.OR = [
+        { slug: { startsWith: 'country-cross-' } },
+        { slug: { startsWith: 'pure-nati-' } },
+      ];
+    } else if (cutGroup === 'mince-eggs') {
+      where.slug = { in: ['fresh-chicken-keema-mince', 'farm-fresh-country-eggs'] };
+    }
+  }
+
   if (searchQuery) {
     where.OR = [
       { name: { contains: searchQuery } },
@@ -41,18 +59,17 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const products = await prisma.product.findMany({
     where,
     include: { category: true },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ isFeatured: 'desc' }, { createdAt: 'asc' }],
   });
 
   const currentCategory = categories.find((c) => c.slug === currentCategorySlug);
 
-  // Background image per category
+  // Background image per category (100% local static assets)
   const bannerImages: Record<string, string> = {
-    'fresh-milk-dairy': 'https://images.unsplash.com/photo-1528750997573-59b89d56f4f7?auto=format&fit=crop&w=1600&q=80',
-    'fresh-chicken': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=1600&q=80',
-    'fresh-meat': 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=1600&q=80',
-    'fresh-vegetables': 'https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?auto=format&fit=crop&w=1600&q=80',
-    all: 'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1600&q=80',
+    'fresh-milk-dairy': '/images/banners/cat-dairy.jpg',
+    'fresh-chicken': '/images/banners/cat-chicken.jpg',
+    'fresh-meat': '/images/banners/cat-mutton.jpg',
+    all: '/images/banners/farm-footer-bg.jpg',
   };
 
   const currentBannerImg = bannerImages[currentCategorySlug] || bannerImages.all;
@@ -85,7 +102,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           <p className="text-xs sm:text-sm text-emerald-100 max-w-xl leading-relaxed">
             {currentCategory
               ? currentCategory.description
-              : 'Pure raw whole cow milk, antibiotic-free chicken cuts, tender pasture-fed goat mutton, and dawn-harvested fresh vegetables delivered straight to your Bengaluru home daily.'}
+              : 'Pure raw whole cow milk, antibiotic-free chicken cuts, and tender pasture-fed goat mutton delivered straight to your Bengaluru home daily.'}
           </p>
 
           <div className="pt-1 flex items-center gap-4 text-xs font-semibold text-emerald-200">
@@ -135,6 +152,68 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           </div>
         )}
       </div>
+
+      {/* Poultry Cut Sub-Filter & Butcher Chart when viewing Chicken Category */}
+      {currentCategorySlug === 'fresh-chicken' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold bg-rose-50/70 p-3 rounded-2xl border border-rose-100">
+            <span className="text-rose-900 mr-1 uppercase tracking-wider text-[11px]">
+              Filter Poultry Line:
+            </span>
+            {[
+              { id: 'all', label: 'All Poultry (19)' },
+              { id: 'fresh', label: 'Fresh Chicken (6)' },
+              { id: 'tender', label: 'Tender Chicken (6)' },
+              { id: 'country', label: 'Country & Pure Nati (5)' },
+              { id: 'mince-eggs', label: 'Keema & Farm Eggs (2)' },
+            ].map((tab) => (
+              <Link
+                key={tab.id}
+                href={
+                  tab.id === 'all'
+                    ? '/products?category=fresh-chicken'
+                    : `/products?category=fresh-chicken&cutGroup=${tab.id}`
+                }
+                className={`px-3.5 py-1.5 rounded-xl transition-all ${
+                  cutGroup === tab.id
+                    ? 'bg-rose-700 text-white shadow-sm'
+                    : 'bg-white text-gray-700 hover:bg-rose-100 border border-rose-200/70'
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </div>
+
+          <details className="group bg-[#f9f6ec] rounded-2xl border border-emerald-200/80 overflow-hidden shadow-sm">
+            <summary className="cursor-pointer px-5 py-3 flex items-center justify-between text-xs font-extrabold text-emerald-950 select-none">
+              <span>📋 View Official Butcher Raw Cut Charts (Fresh, Tender &amp; Country Chicken Posters)</span>
+              <span className="text-emerald-700 group-open:hidden">Show Charts ▼</span>
+              <span className="text-emerald-700 hidden group-open:inline">Hide Charts ▲</span>
+            </summary>
+            <div className="p-4 pt-1 grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="relative aspect-[16/9] rounded-xl overflow-hidden bg-[#f9f6ec] border border-emerald-200">
+                <Image
+                  src="/images/banners/fresh-tender-chicken-guide.jpg"
+                  alt="Fresh Chicken & Tender Chicken Raw Cut Chart"
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
+              <div className="relative aspect-[16/9] rounded-xl overflow-hidden bg-[#f9f6ec] border border-emerald-200">
+                <Image
+                  src="/images/banners/country-chicken-guide.jpg"
+                  alt="Country Cross & Pure Nati Raw Cut Chart"
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
+            </div>
+          </details>
+        </div>
+      )}
 
       {/* Products Grid */}
       {products.length === 0 ? (

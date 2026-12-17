@@ -318,7 +318,7 @@ function LoginFormContent() {
           Pure Milk • Healthy Life
         </h1>
         <p className="text-xs text-emerald-800/80 mt-1">
-          Farm fresh milk, tender meat &amp; veggies delivered across Bengaluru
+          Farm fresh milk, tender chicken &amp; mutton delivered across Bengaluru
         </p>
       </div>
 

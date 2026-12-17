@@ -8,9 +8,9 @@ import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 
 export const metadata: Metadata = {
-  title: 'Pure Picks - Pure Milk • Healthy Life | Fresh Meat, Chicken & Vegetables Bengaluru',
+  title: 'Pure Picks - Pure Milk • Healthy Life | Fresh Milk, Chicken & Mutton Bengaluru',
   description:
-    'Order 100% farm fresh unadulterated milk, grass-fed A2 cow milk, antibiotic-free chicken, tender goat mutton, and organic vegetables delivered to your doorstep in Bengaluru, Karnataka.',
+    'Order 100% farm fresh unadulterated milk, grass-fed A2 cow milk, antibiotic-free chicken, and tender goat mutton delivered to your doorstep in Bengaluru, Karnataka.',
   keywords: [
     'Pure Picks',
     'Pure Milk Bengaluru',

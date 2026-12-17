@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
         currency: rzpOrder.currency,
         keyId: process.env.RAZORPAY_KEY_ID, // Only public key ID is exposed to client
         businessName: 'Pure Picks Bengaluru',
-        description: 'Farm Fresh Milk, Meat & Veg Delivery',
+        description: 'Farm Fresh Milk, Chicken & Mutton Delivery',
       });
     }
 

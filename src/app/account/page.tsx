@@ -363,7 +363,7 @@ export default function CustomerAccountPage() {
                 <Package className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
                 <h3 className="text-lg font-bold text-gray-900 mb-1">No Orders Placed Yet</h3>
                 <p className="text-xs text-gray-500 mb-6">
-                  Browse fresh milk, farm chicken cuts, mutton, and fresh vegetables for doorstep delivery.
+                  Browse fresh milk, farm chicken cuts, and tender mutton for doorstep delivery.
                 </p>
                 <Link
                   href="/products"
@@ -508,7 +508,7 @@ export default function CustomerAccountPage() {
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div>
                 <h3 className="text-base font-bold text-gray-900">Your Saved Bengaluru Addresses</h3>
-                <p className="text-xs text-gray-500">Delivery locations for milk, meat, and vegetables</p>
+                <p className="text-xs text-gray-500">Delivery locations for milk, chicken, and mutton</p>
               </div>
               <button
                 onClick={() => {

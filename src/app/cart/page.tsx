@@ -75,7 +75,7 @@ export default function CartPage() {
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Your Basket is Empty</h2>
           <p className="text-gray-600 mb-6 text-sm">
-            Looks like you haven&apos;t added any fresh farm milk, tender meat cuts, or farm vegetables yet.
+            Looks like you haven&apos;t added any fresh farm milk, chicken, or tender mutton cuts yet.
           </p>
           <Link
             href="/products"

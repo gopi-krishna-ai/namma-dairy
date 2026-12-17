@@ -175,7 +175,7 @@ export async function POST(req: NextRequest) {
       data: {
         userId: newUser.id,
         title: 'Welcome to Pure Picks! 🥛',
-        message: 'Your account is ready. Order 100% farm fresh milk, free-range chicken, tender mutton, and fresh vegetables delivered to your doorstep in Bengaluru!',
+        message: 'Your account is ready. Order 100% farm fresh milk, free-range chicken, and tender mutton delivered to your doorstep in Bengaluru!',
         type: 'PROMOTION',
       },
     });

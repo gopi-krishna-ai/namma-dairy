@@ -57,43 +57,42 @@ const CATEGORY_PRESETS: Record<string, {
     defaultCuts: [],
     badges: ['100% Pure Milk', 'A2 Desi Gir', 'Farm Fresh', 'Raw Milk', 'Vedic Bilona'],
     sampleImages: [
-      { label: 'Whole Milk Bottle', url: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Glass Milk & Daisy', url: 'https://images.unsplash.com/photo-1528750997573-59b89d56f4f7?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Farm Fresh Paneer', url: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Cultured Ghee', url: 'https://images.unsplash.com/photo-1608797178974-15b35a61dede?auto=format&fit=crop&w=600&q=80' },
+      { label: 'Whole Cow Milk', url: '/images/products/cow-milk-fresh.jpg' },
+      { label: 'A2 Gir Cow Milk', url: '/images/products/a2-gir-cow-milk.jpg' },
+      { label: 'Raw Buffalo Milk', url: '/images/products/buffalo-milk-fresh.jpg' },
+      { label: 'Fresh Malai Paneer', url: '/images/products/fresh-malai-paneer.jpg' },
+      { label: 'Vedic Bilona Ghee', url: '/images/products/bilona-desi-ghee.jpg' },
+      { label: 'Clay-Pot Farm Curd', url: '/images/products/thick-farm-curd.jpg' },
     ],
   },
   'fresh-chicken': {
     defaultUnit: '1 kg',
-    defaultWeights: ['250g', '500g', '1 kg', '2 kg'],
-    defaultCuts: ['Curry Cut (Skinless)', 'Curry Cut (Skin-on)', 'Biryani Cut', 'Boneless Cubes', 'Chicken Keema', 'Soup Bones', 'Whole Chicken Cleaned'],
-    badges: ['Antibiotic Free', 'Farm Raised', 'Curry Cut', 'Free-Range Nati', 'Cleaned & Halal'],
+    defaultWeights: ['500g', '1 kg', '2 kg'],
+    defaultCuts: ['Standard Curry Cut (12-14 pcs)', 'Small Homestyle Pieces (16-18 pcs)', 'Large Biryani Cut', 'Boneless Cubes'],
+    badges: ['Fresh Chicken', 'Tender Spring Cut', 'Pure Nati Koli', 'Country Cross', 'Antibiotic Free'],
     sampleImages: [
-      { label: 'Raw Chicken Cuts', url: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Boneless Cubes', url: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Nati Koli (Country)', url: 'https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=600&q=80' },
+      { label: 'Fresh Curry Cut (Skinless)', url: '/images/products/fresh-chicken-skinless-curry-cut.jpg' },
+      { label: 'Fresh Chicken With Skin', url: '/images/products/fresh-chicken-with-skin.jpg' },
+      { label: 'Fresh Chicken Boneless', url: '/images/products/fresh-chicken-boneless.jpg' },
+      { label: 'Fresh Chicken Drumsticks', url: '/images/products/fresh-chicken-drumsticks-with-skin.jpg' },
+      { label: 'Fresh Chicken Whole Leg', url: '/images/products/fresh-chicken-whole-leg.jpg' },
+      { label: 'Tender Chicken Skinless', url: '/images/products/tender-chicken-skinless-curry-cut.jpg' },
+      { label: 'Pure Nati Curry Cut', url: '/images/products/pure-nati-curry-cut.jpg' },
+      { label: 'Country Cross Curry Cut', url: '/images/products/country-cross-skinless-curry-cut.jpg' },
+      { label: 'Fresh Chicken Keema', url: '/images/products/fresh-chicken-keema-mince.jpg' },
+      { label: 'Free-Range Country Eggs', url: '/images/products/farm-fresh-country-eggs.jpg' },
     ],
   },
   'fresh-meat': {
     defaultUnit: '1 kg',
-    defaultWeights: ['250g', '500g', '1 kg', '2 kg'],
-    defaultCuts: ['Curry Cut (Medium)', 'Biryani Cut (Large Bone-in)', 'Boneless Cubes', 'Minced Mutton (Keema)', 'Chops & Ribs', 'Marrow Soup Bones'],
-    badges: ['Pasture-Fed', 'Tender Goat', 'Sunday Special', 'Prime Cut', 'Cleaned & Trimmed'],
+    defaultWeights: ['500g', '1 kg', '2 kg'],
+    defaultCuts: ['Standard Curry Cut (Medium)', 'Large Bone-In Biryani Cut', 'Thick Bone-In Chops', 'Split Paya & Nalli Bones'],
+    badges: ['Pasture-Fed Goat', 'Dum Biryani Cut', 'Prime Raw Cut', 'Marrow Broth Cut'],
     sampleImages: [
-      { label: 'Mutton Chops & Ribs', url: 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Goat Curry Cut', url: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Fresh Keema', url: 'https://images.unsplash.com/photo-1588168333986-5078d3ae3976?auto=format&fit=crop&w=600&q=80' },
-    ],
-  },
-  'fresh-vegetables': {
-    defaultUnit: '1 kg',
-    defaultWeights: ['250g', '500g', '1 kg', '2 kg', '5 kg'],
-    defaultCuts: [],
-    badges: ['Dawn Harvested', '100% Organic', 'Chemical Free', 'Ooty Fresh', 'Crisp & Washed'],
-    sampleImages: [
-      { label: 'Farm Tomatoes', url: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Spinach (Palak)', url: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=600&q=80' },
-      { label: 'Organic Veggie Crate', url: 'https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?auto=format&fit=crop&w=600&q=80' },
+      { label: 'Goat Mutton Curry Cut', url: '/images/products/goat-mutton-curry-cut.jpg' },
+      { label: 'Mutton Biryani Cut', url: '/images/products/mutton-biryani-cut.jpg' },
+      { label: 'Raw Shoulder Chops', url: '/images/products/lamb-mutton-shoulder-chop.jpg' },
+      { label: 'Marrow Soup Bones', url: '/images/products/mutton-soup-marrow-bones.jpg' },
     ],
   },
 };
@@ -294,7 +293,7 @@ export default function AdminDashboardPage() {
     setFormName('');
     setFormCategoryId(targetCatId || '');
     setFormDescription('');
-    setFormImage(preset?.sampleImages[0]?.url || 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80');
+    setFormImage(preset?.sampleImages[0]?.url || '/images/products/cow-milk-fresh.jpg');
     setFormBadge(preset?.badges[0] || 'Farm Fresh');
     setFormBasePrice(100);
     setFormUnit(preset?.defaultUnit || '1 kg');
@@ -654,7 +653,7 @@ export default function AdminDashboardPage() {
                 Staff Admin Portal
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Bengaluru Fulfillment Hub • Pure Milk, Meat &amp; Vegetables</p>
+            <p className="text-[11px] text-slate-400">Bengaluru Fulfillment Hub • Pure Milk, Chicken &amp; Mutton</p>
           </div>
         </div>
 
@@ -810,7 +809,7 @@ export default function AdminDashboardPage() {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-slate-300">
                 <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Store Catalog: <strong className="text-white">{products.length} products</strong> listed across Dairy, Chicken, Meat &amp; Vegetables.</span>
+                <span>Store Catalog: <strong className="text-white">{products.length} products</strong> listed across Dairy, Chicken &amp; Mutton.</span>
               </div>
               <button
                 type="button"
@@ -1206,13 +1205,12 @@ export default function AdminDashboardPage() {
         {/* TAB 2: ADVANCED CATEGORY & PRODUCT MANAGEMENT */}
         {activeTab === 'PRODUCTS' && (
           <div className="space-y-6">
-            {/* 4 Quick Category Add Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* 3 Quick Category Add Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
                 { slug: 'fresh-milk-dairy', label: 'Fresh Milk & Dairy', icon: '🥛', desc: 'Raw milk, curd, ghee, paneer' },
                 { slug: 'fresh-chicken', label: 'Fresh Chicken', icon: '🍗', desc: 'Curry cut, boneless, whole' },
                 { slug: 'fresh-meat', label: 'Fresh Meat (Mutton)', icon: '🥩', desc: 'Biryani cut, curry cut, chops' },
-                { slug: 'fresh-vegetables', label: 'Fresh Vegetables', icon: '🥬', desc: 'Farm fresh greens, tomatoes' },
               ].map((catPreset) => {
                 const targetCat = categories.find((c) => c.slug === catPreset.slug || c.id === catPreset.slug);
                 return (
@@ -1992,7 +1990,7 @@ export default function AdminDashboardPage() {
                       value={formImage}
                       onChange={(e) => setFormImage(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono text-xs"
-                      placeholder="https://images.unsplash.com/..."
+                      placeholder="/images/products/cow-milk-fresh.jpg"
                     />
                     {/* Sample Image Presets */}
                     <div className="flex flex-wrap gap-1 mt-1.5">

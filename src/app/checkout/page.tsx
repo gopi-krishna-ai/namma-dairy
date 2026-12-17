@@ -285,7 +285,7 @@ export default function CheckoutPage() {
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: orderData.businessName || 'Pure Picks Bengaluru',
-        description: orderData.description || 'Farm Fresh Milk, Meat & Veg Delivery',
+        description: orderData.description || 'Farm Fresh Milk, Chicken & Mutton Delivery',
         order_id: orderData.orderId,
         handler: async function (response: {
           razorpay_payment_id: string;
@@ -555,7 +555,7 @@ export default function CheckoutPage() {
                     {
                       label: 'Morning (8:30 AM - 11:30 AM)',
                       badge: 'Butchery Fresh',
-                      desc: 'Ideal for Sunday meat cooking & breakfast vegetables',
+                      desc: 'Ideal for Sunday meat cooking & fresh family meals',
                     },
                     {
                       label: 'Evening (4:00 PM - 7:00 PM)',

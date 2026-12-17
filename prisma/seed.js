@@ -4,572 +4,592 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding Pure Picks Database...');
+  console.log('Seeding Pure Picks — Raw Meat, Poultry & Dairy database...');
 
-  // 1. Clean existing records
-  await prisma.notification.deleteMany({});
-  await prisma.orderItem.deleteMany({});
-  await prisma.order.deleteMany({});
-  await prisma.cartItem.deleteMany({});
-  await prisma.product.deleteMany({});
-  await prisma.category.deleteMany({});
-  await prisma.address.deleteMany({});
-  await prisma.user.deleteMany({});
-  await prisma.storeSetting.deleteMany({});
-
-  // 2. Hash passwords with secure administrator setup configuration
-  const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD;
-  if (!initialAdminPass && process.env.NODE_ENV === 'production') {
-    throw new Error('SECURITY ERROR: INITIAL_ADMIN_PASSWORD environment variable is required during production seeding.');
+  const isProd = process.env.NODE_ENV === 'production';
+  const rawAdminPass = process.env.INITIAL_ADMIN_PASSWORD;
+  if (isProd && !rawAdminPass) {
+    throw new Error(
+      'CRITICAL SECURITY ERROR: INITIAL_ADMIN_PASSWORD environment variable must be set in production!'
+    );
   }
-  const adminPasswordToUse = initialAdminPass || 'PurePicks@AdminSecure2026!';
-  const adminPassword = await bcrypt.hash(adminPasswordToUse, 12);
-  const customerPassword = await bcrypt.hash('customer123', 10);
+  const adminPassword = await bcrypt.hash(rawAdminPass || 'PurePicks@Admin2026!', 12);
+  const customerPassword = await bcrypt.hash(process.env.DEMO_CUSTOMER_PASSWORD || 'Customer@2026!', 10);
 
-  // 3. Create Users
-  const admin = await prisma.user.create({
-    data: {
-      name: 'Pure Picks Admin',
-      email: 'admin@purepicks.com',
-      phone: '+91 98765 43210',
+  // Clean transactional + catalog tables to keep seeded storefront 100% consistent
+  await prisma.cartItem.deleteMany();
+  await prisma.orderItem.deleteMany();
+  await prisma.order.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.category.deleteMany();
+
+  // 1. Upsert Admin & Sample Customer Users
+  await prisma.user.upsert({
+    where: { email: process.env.INITIAL_ADMIN_EMAIL || 'admin@purepicks.com' },
+    update: {
       password: adminPassword,
       role: 'ADMIN',
+      isEmailVerified: true,
+    },
+    create: {
+      name: 'Pure Picks Store Admin',
+      email: process.env.INITIAL_ADMIN_EMAIL || 'admin@purepicks.com',
+      phone: '+919876543210',
+      password: adminPassword,
+      role: 'ADMIN',
+      isEmailVerified: true,
     },
   });
 
-  const customer = await prisma.user.create({
-    data: {
-      name: 'Ananya Sharma',
-      email: 'customer@gmail.com',
-      phone: '+91 98450 12345',
+  const customer = await prisma.user.upsert({
+    where: { email: 'ramesh@purepicks.com' },
+    update: {
+      isEmailVerified: true,
+    },
+    create: {
+      name: 'Ramesh Kumar',
+      email: 'ramesh@purepicks.com',
+      phone: '+919845011223',
       password: customerPassword,
       role: 'CUSTOMER',
-      addresses: {
-        create: [
-          {
-            tag: 'Home',
-            recipientName: 'Ananya Sharma',
-            phone: '+91 98450 12345',
-            houseNumber: 'Flat 302, Green Meadows',
-            street: '12th Main Road, HAL 2nd Stage',
-            area: 'Indiranagar',
-            city: 'Bengaluru',
-            pincode: '560038',
-            isDefault: true,
-          },
-          {
-            tag: 'Work',
-            recipientName: 'Ananya Sharma',
-            phone: '+91 98450 12345',
-            houseNumber: 'Tower B, 4th Floor',
-            street: 'Prestige Tech Park, Outer Ring Road',
-            area: 'Marathahalli - Bellandur',
-            city: 'Bengaluru',
-            pincode: '560103',
-            isDefault: false,
-          },
-        ],
-      },
+      isEmailVerified: true,
     },
   });
 
-  console.log('Created Users: Admin & Customer');
-
-  // 4. Create Categories
-  const catDairy = await prisma.category.create({
+  await prisma.address.deleteMany({ where: { userId: customer.id } });
+  const defaultAddress = await prisma.address.create({
     data: {
-      name: 'Fresh Milk & Dairy',
+      userId: customer.id,
+      tag: 'Home',
+      recipientName: 'Ramesh Kumar',
+      phone: '+91 98450 11223',
+      houseNumber: '42, Green Meadows',
+      street: '12th Main Road, Indiranagar',
+      area: 'Indiranagar',
+      city: 'Bengaluru',
+      pincode: '560038',
+      isDefault: true,
+    },
+  });
+
+  // 2. Create 3 Core Farm & Butcher Categories
+  const dairyCat = await prisma.category.create({
+    data: {
+      name: 'Pure Milk & Dairy',
       slug: 'fresh-milk-dairy',
-      description: 'Pure, unadulterated farm fresh milk, desi ghee, paneer, and curd delivered within hours of morning milking.',
-      icon: 'MilkWashing',
-      image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
+      description: 'Raw unadulterated cow milk, A2 Gir milk, buffalo milk, bilona ghee & artisanal paneer.',
+      image: '/images/banners/cat-dairy.jpg',
+      icon: '🥛',
       orderIndex: 1,
     },
   });
 
-  const catChicken = await prisma.category.create({
+  const chickenCat = await prisma.category.create({
     data: {
-      name: 'Fresh Chicken',
+      name: 'Fresh, Tender & Country Chicken',
       slug: 'fresh-chicken',
-      description: '100% antibiotic-residue-free chicken, processed hygienically and freshly cut to your culinary preference.',
-      icon: 'Drumstick',
-      image: 'https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80',
+      description: 'Antibiotic-free Fresh Chicken, Tender Chicken & Free-Range Pure Nati raw cuts.',
+      image: '/images/banners/cat-chicken.jpg',
+      icon: '🍗',
       orderIndex: 2,
     },
   });
 
-  const catMeat = await prisma.category.create({
+  const muttonCat = await prisma.category.create({
     data: {
-      name: 'Fresh Meat',
+      name: 'Raw Goat Mutton',
       slug: 'fresh-meat',
-      description: 'Pasture-fed tender mutton, goat, and prime cuts expertly trimmed, vacuum sealed, and chilled fresh.',
-      icon: 'Beef',
-      image: 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=800&q=80',
+      description: 'Pasture-fed tender young goat curry cuts, biryani cuts, shoulder chops & soup bones.',
+      image: '/images/banners/cat-mutton.jpg',
+      icon: '🥩',
       orderIndex: 3,
     },
   });
 
-  const catVeg = await prisma.category.create({
-    data: {
-      name: 'Fresh Vegetables',
-      slug: 'fresh-vegetables',
-      description: 'Directly sourced from Karnataka farm clusters. Crisp, naturally grown veggies harvested daily at dawn.',
-      icon: 'Carrot',
-      image: 'https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?auto=format&fit=crop&w=800&q=80',
-      orderIndex: 4,
-    },
-  });
+  // 3. Seed All 29 Strictly Raw Products (Zero cooked food items!)
+  const standardChickenWeights = JSON.stringify(['500g', '1 kg', '2 kg']);
+  const muttonWeights = JSON.stringify(['500g', '1 kg', '2 kg']);
 
-  console.log('Created 4 Categories');
-
-  // 5. Create Products
-  const productsData = [
-    // --- Fresh Milk & Dairy ---
+  const products = [
+    // ======================== MILK & PURE DAIRY (6) ========================
     {
-      name: 'Namma Farm Fresh Cow Milk',
+      name: 'Farm Fresh Whole Cow Milk',
       slug: 'namma-farm-fresh-cow-milk',
-      description: 'Raw, pure, unpasteurized whole cow milk. Chilled immediately after milking and delivered fresh to your doorstep in glass bottles.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80',
-      badge: 'Farm Fresh Daily',
-      basePrice: 68.0,
+      description: '100% pure, unadulterated raw whole cow milk chilled at 4°C and delivered in sealed glass bottles within hours of milking.',
+      categoryId: dairyCat.id,
+      image: '/images/products/cow-milk-fresh.jpg',
+      badge: 'Morning Harvest',
+      basePrice: 72.0,
       unit: 'litre',
-      stockQuantity: 120,
-      isAvailable: true,
-      isFeatured: true,
       optionsJson: JSON.stringify(['500ml', '1 Litre', '2 Litres']),
       cuttingOptionsJson: null,
+      stockQuantity: 180,
+      isFeatured: true,
     },
     {
       name: 'A2 Desi Gir Cow Milk',
       slug: 'a2-desi-gir-cow-milk',
-      description: 'Certified 100% pure A2 beta-casein milk from indigenous grass-fed Gir cows. Easy on digestion, exceptionally wholesome and nutrient rich.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1527153857715-3908f2ae5e81?auto=format&fit=crop&w=800&q=80',
-      badge: 'A2 Certified',
-      basePrice: 110.0,
+      description: 'Single-origin A2 protein milk from grass-fed Desi Gir cows raised on pesticide-free green fodder around Kanakapura farms.',
+      categoryId: dairyCat.id,
+      image: '/images/products/a2-gir-cow-milk.jpg',
+      badge: '100% A2 Protein',
+      basePrice: 98.0,
       unit: 'litre',
-      stockQuantity: 65,
-      isAvailable: true,
-      isFeatured: true,
       optionsJson: JSON.stringify(['500ml', '1 Litre', '2 Litres']),
       cuttingOptionsJson: null,
-    },
-    {
-      name: 'Farm Fresh Buffalo Milk',
-      slug: 'farm-fresh-buffalo-milk',
-      description: 'High fat (7.5%+), rich, thick and creamy buffalo milk. Ideal for making traditional filter coffee, rich curd, and homemade sweets.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1568651318029-7d07936087b3?auto=format&fit=crop&w=800&q=80',
-      badge: 'High Cream',
-      basePrice: 78.0,
-      unit: 'litre',
-      stockQuantity: 80,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['500ml', '1 Litre']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Traditional Bilona Desi Cow Ghee',
-      slug: 'traditional-bilona-desi-cow-ghee',
-      description: 'Handcrafted using ancient Vedic Bilona method from curd cultured milk. Granular texture, divine aroma, zero artificial flavor or color.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1631451095765-2c91616fc9e6?auto=format&fit=crop&w=800&q=80',
-      badge: 'Vedic Bilona',
-      basePrice: 850.0,
-      unit: 'pack',
-      stockQuantity: 40,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['250g Jar', '500g Jar', '1kg Jar']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Fresh Malai Paneer',
-      slug: 'fresh-malai-paneer',
-      description: 'Melt-in-mouth cottage cheese crafted from pure whole milk without any starch or preservatives. Soft, juicy, and rich in protein.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80',
-      badge: 'Super Soft',
-      basePrice: 140.0,
-      unit: 'pack',
-      stockQuantity: 90,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['200g Pack', '500g Pack', '1kg Pack']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Thick Farm Curd / Dahi',
-      slug: 'thick-farm-curd-dahi',
-      description: 'Naturally set thick curd made from fresh whole cow milk. Creamy texture with natural probiotic active cultures.',
-      categoryId: catDairy.id,
-      image: 'https://images.unsplash.com/photo-1571212515416-fef01fc43637?auto=format&fit=crop&w=800&q=80',
-      badge: 'Probiotic Rich',
-      basePrice: 45.0,
-      unit: 'pack',
       stockQuantity: 110,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['500g Tub', '1kg Tub']),
+      isFeatured: true,
+    },
+    {
+      name: 'Rich Cream Buffalo Milk',
+      slug: 'fresh-cream-buffalo-milk',
+      description: 'Full-cream natural buffalo milk with rich malai layer (7%+ fat), ideal for thick homemade curd, paneer, and traditional sweets.',
+      categoryId: dairyCat.id,
+      image: '/images/products/buffalo-milk-fresh.jpg',
+      badge: 'Full Cream 7%+',
+      basePrice: 86.0,
+      unit: 'litre',
+      optionsJson: JSON.stringify(['500ml', '1 Litre', '2 Litres']),
       cuttingOptionsJson: null,
+      stockQuantity: 95,
+      isFeatured: false,
+    },
+    {
+      name: 'A2 Vedic Bilona Desi Cow Ghee',
+      slug: 'cultured-vedic-bilona-ghee',
+      description: 'Small-batch granular ghee hand-churned from cultured A2 whole curd butter using traditional wooden bilona paddles.',
+      categoryId: dairyCat.id,
+      image: '/images/products/bilona-desi-ghee.jpg',
+      badge: 'Vedic Bilona',
+      basePrice: 1450.0,
+      unit: 'litre',
+      optionsJson: JSON.stringify(['250ml', '500ml', '1 Litre']),
+      cuttingOptionsJson: null,
+      stockQuantity: 60,
+      isFeatured: true,
+    },
+    {
+      name: 'Fresh Uncooked Farm Malai Paneer',
+      slug: 'farm-fresh-malai-paneer',
+      description: 'Soft, moist raw malai paneer cubes set from pure whole cow milk using lemon extract — zero starch, preservatives, or citric acid.',
+      categoryId: dairyCat.id,
+      image: '/images/products/fresh-malai-paneer.jpg',
+      badge: 'Zero Preservatives',
+      basePrice: 480.0,
+      unit: 'kg',
+      optionsJson: JSON.stringify(['250g', '500g', '1 kg']),
+      cuttingOptionsJson: null,
+      stockQuantity: 75,
+      isFeatured: false,
+    },
+    {
+      name: 'Clay-Pot Set Thick Farm Curd (Dahi)',
+      slug: 'natural-thick-curd-dahi',
+      description: 'Slow-cultured probiotic curd naturally set in seasoned earthen pots from full-cream farm milk for firm creamy slices.',
+      categoryId: dairyCat.id,
+      image: '/images/products/thick-farm-curd.jpg',
+      badge: 'Live Probiotic',
+      basePrice: 120.0,
+      unit: 'kg',
+      optionsJson: JSON.stringify(['500g', '1 kg', '2 kg']),
+      cuttingOptionsJson: null,
+      stockQuantity: 90,
+      isFeatured: false,
     },
 
-    // --- Fresh Chicken ---
+    // ======================== 2. FRESH CHICKEN (6 CUTS) ========================
     {
-      name: 'Tender Farm Broiler Chicken',
-      slug: 'tender-farm-broiler-chicken',
-      description: 'Tender, juicy, 100% grain-fed broiler chicken. Raised humanely in biosecure farms with zero antibiotics or hormone promoters.',
-      categoryId: catChicken.id,
-      image: 'https://images.unsplash.com/photo-1587593810167-a84920ea0781?auto=format&fit=crop&w=800&q=80',
-      badge: 'Antibiotic-Free',
-      basePrice: 220.0,
+      name: 'Fresh Chicken — Skinless Curry Cut',
+      slug: 'fresh-chicken-skinless-curry-cut',
+      description: 'Farm-raised antibiotic-free chicken trimmed skinless and hygienically portioned into juicy curry-ready bone-in pieces.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-skinless-curry-cut.jpg',
+      badge: 'Fresh Chicken',
+      basePrice: 250.0,
       unit: 'kg',
-      stockQuantity: 75,
-      isAvailable: true,
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Standard Curry Cut (12-14 pcs)', 'Small Homestyle Pieces (16-18 pcs)', 'Large Biryani Cut']),
+      stockQuantity: 120,
       isFeatured: true,
-      optionsJson: JSON.stringify(['500g', '1 kg', '2 kg']),
-      cuttingOptionsJson: JSON.stringify(['Curry Cut (Skinless)', 'Curry Cut (With Skin)', 'Biryani Cut (Large Pieces)', 'Whole Bird Cleaned']),
     },
     {
-      name: 'Country Chicken / Nati Koli',
-      slug: 'country-chicken-nati-koli',
-      description: 'Authentic free-range country fowl (Nati Koli). Firmer muscle, deep rustic flavor, and high nutritional density beloved in Karnataka curries.',
-      categoryId: catChicken.id,
-      image: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=800&q=80',
-      badge: 'Authentic Nati Koli',
-      basePrice: 460.0,
+      name: 'Fresh Chicken — With Skin (Quarters)',
+      slug: 'fresh-chicken-with-skin',
+      description: 'Fresh raw whole skin-on chicken leg & thigh quarters packed with natural moisture for crispy roasting, grilling, and slow braising.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-with-skin.jpg',
+      badge: 'Fresh Chicken',
+      basePrice: 230.0,
       unit: 'kg',
-      stockQuantity: 45,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['500g', '1 kg']),
-      cuttingOptionsJson: JSON.stringify(['Traditional Curry Cut', 'Biryani Cut', 'Skinless Curry Cut']),
-    },
-    {
-      name: 'Fresh Chicken Breast Boneless',
-      slug: 'fresh-chicken-breast-boneless',
-      description: 'Ultra-lean, high-protein tender chicken fillets. Hand-trimmed of fat, ideal for grills, stir-fries, meal preps, and healthy diets.',
-      categoryId: catChicken.id,
-      image: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=800&q=80',
-      badge: 'High Protein',
-      basePrice: 340.0,
-      unit: 'kg',
-      stockQuantity: 60,
-      isAvailable: true,
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Quarters (Skin-On)', 'Curry Pieces (With Skin)', 'Tandoor Slit Cuts']),
+      stockQuantity: 85,
       isFeatured: false,
-      optionsJson: JSON.stringify(['250g', '500g', '1 kg']),
-      cuttingOptionsJson: JSON.stringify(['Whole Fillets', 'Bite-Sized Cubes', 'Thin Strips']),
     },
     {
-      name: 'Juicy Chicken Drumsticks',
-      slug: 'juicy-chicken-drumsticks',
-      description: 'Plump and meaty bone-in drumsticks. Perfectly scored for marination, grilling, tandoor, or rich slow-cooked chicken curries.',
-      categoryId: catChicken.id,
-      image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=800&q=80',
-      badge: 'Party Cut',
+      name: 'Fresh Chicken — Whole Leg',
+      slug: 'fresh-chicken-whole-leg',
+      description: 'Raw single-piece drumstick-and-thigh attached whole chicken legs trimmed clean and ready for tandoor, baking, or pan-roasting.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-whole-leg.jpg',
+      badge: 'Fresh Chicken',
+      basePrice: 295.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Leg (Skin-On)', 'Whole Leg (Skinless)', 'Halved Thigh & Drumstick']),
+      stockQuantity: 70,
+      isFeatured: false,
+    },
+    {
+      name: 'Fresh Chicken — Drumsticks With Skin',
+      slug: 'fresh-chicken-drumsticks-with-skin',
+      description: 'Uniform, meaty raw chicken drumsticks (tangdi) with crisp outer skin left intact for oven baking, grilling, or dry masala fries.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-drumsticks-with-skin.jpg',
+      badge: 'Fresh Chicken',
+      basePrice: 290.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Drumsticks (With Skin)', 'Scored Tangdi Cuts', 'Skinless Drumsticks']),
+      stockQuantity: 75,
+      isFeatured: false,
+    },
+    {
+      name: 'Fresh Chicken — Boneless Breast Fillets',
+      slug: 'fresh-chicken-boneless',
+      description: '100% hand-trimmed skinless & boneless chicken breast fillets with zero tendon or excess fat — high-protein everyday raw cut.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-boneless.jpg',
+      badge: 'High Protein • Zero Bone',
+      basePrice: 350.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Breast Fillets', 'Tikka Cubes (2cm)', 'Stir-Fry Strips']),
+      stockQuantity: 95,
+      isFeatured: true,
+    },
+    {
+      name: 'Fresh Chicken — Classic Curry Cut (With Skin)',
+      slug: 'fresh-chicken-curry-cut',
+      description: 'Balanced raw mix of bone-in breast, thigh, wing & drumstick portions with skin for rich coastal curries and homestyle gravies.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-curry-cut.jpg',
+      badge: 'Fresh Chicken',
+      basePrice: 235.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Medium Curry Cut (With Skin)', 'Small Masala Pieces']),
+      stockQuantity: 80,
+      isFeatured: false,
+    },
+
+    // ======================== 3. TENDER CHICKEN (6 CUTS) ========================
+    {
+      name: 'Tender Chicken — With Skin',
+      slug: 'tender-chicken-with-skin',
+      description: 'Young pasture-raised tender chicken quarters with delicate thin skin that cooks quickly into melt-in-mouth roasts and stews.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-with-skin.jpg',
+      badge: 'Tender Spring Cut',
+      basePrice: 265.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Quarters (With Skin)', 'Split Curry Cuts (With Skin)']),
+      stockQuantity: 65,
+      isFeatured: false,
+    },
+    {
+      name: 'Tender Chicken — Skinless Curry Cut',
+      slug: 'tender-chicken-skinless-curry-cut',
+      description: 'Ultra-soft, fast-cooking young broiler pieces hand-cleaned skinless for velvety butter chicken, korma, and mild family curries.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-skinless-curry-cut.jpg',
+      badge: 'Tender Chicken • Best Seller',
       basePrice: 280.0,
       unit: 'kg',
-      stockQuantity: 50,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['500g (approx 4-5 pcs)', '1 kg (approx 8-10 pcs)']),
-      cuttingOptionsJson: JSON.stringify(['Skinless Trimmed', 'Skin On']),
-    },
-    {
-      name: 'Fresh Chicken Keema / Mince',
-      slug: 'fresh-chicken-keema-mince',
-      description: 'Finely ground boneless chicken mince. Perfect for making homemade chicken patties, kebabs, samosas, and flavorful keema masala.',
-      categoryId: catChicken.id,
-      image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
-      badge: 'Finely Ground',
-      basePrice: 320.0,
-      unit: 'kg',
-      stockQuantity: 40,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['250g', '500g', '1 kg']),
-      cuttingOptionsJson: null,
-    },
-
-    // --- Fresh Meat (Mutton / Goat) ---
-    {
-      name: 'Tender Goat Mutton - Curry Cut',
-      slug: 'tender-goat-mutton-curry-cut',
-      description: 'Freshly cut succulent meat from young, pasture-raised goats. Balanced mix of bone and prime meat pieces for rich Sunday gravies.',
-      categoryId: catMeat.id,
-      image: 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=800&q=80',
-      badge: 'Tender Young Goat',
-      basePrice: 790.0,
-      unit: 'kg',
-      stockQuantity: 55,
-      isAvailable: true,
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Small Tender Curry Cut', 'Medium Gravy Cut', 'Leg-Only Skinless Mix']),
+      stockQuantity: 110,
       isFeatured: true,
-      optionsJson: JSON.stringify(['250g', '500g', '1 kg']),
-      cuttingOptionsJson: JSON.stringify(['Medium Curry Cut', 'Small Curry Cut', 'Fat-Trimmed Cut']),
     },
     {
-      name: 'Mutton Biryani Cut (Rich Bone-In)',
-      slug: 'mutton-biryani-cut-rich-bone-in',
-      description: 'Specially selected larger cuts from shoulder and leg. Retains juicy marrow and tender texture through long dum biryani cooking.',
-      categoryId: catMeat.id,
-      image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
-      badge: 'Chef Special',
-      basePrice: 840.0,
+      name: 'Tender Chicken — Boneless Breast',
+      slug: 'tender-chicken-boneless',
+      description: 'Softest whole-muscle tender chicken breast halves trimmed cleanly — cooks evenly in 8 minutes without drying out.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-boneless.jpg',
+      badge: 'Tender Boneless',
+      basePrice: 375.0,
       unit: 'kg',
-      stockQuantity: 45,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['500g', '1 kg', '2 kg']),
-      cuttingOptionsJson: JSON.stringify(['Biryani Cut (Large)', 'Biryani Cut (Medium)']),
-    },
-    {
-      name: 'Boneless Goat Mutton',
-      slug: 'boneless-goat-mutton',
-      description: '100% prime boneless cuts hand-carved from the leg and shoulder. Pure, tender, high-yield meat for roasts, boti kebabs, and stews.',
-      categoryId: catMeat.id,
-      image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=800&q=80',
-      badge: 'Zero Bone Waste',
-      basePrice: 960.0,
-      unit: 'kg',
-      stockQuantity: 30,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['250g', '500g', '1 kg']),
-      cuttingOptionsJson: JSON.stringify(['Bite-Sized Cubes', 'Curry Cut Boneless', 'Steak Slices']),
-    },
-    {
-      name: 'Mutton Nalli & Soup Marrow Bones',
-      slug: 'mutton-nalli-soup-marrow-bones',
-      description: 'Rich shank and marrow bones packed with collagen and mineral-dense marrow. Essential for Paya soup, Nihari, and therapeutic bone broth.',
-      categoryId: catMeat.id,
-      image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
-      badge: 'Nutrient Dense',
-      basePrice: 420.0,
-      unit: 'kg',
-      stockQuantity: 35,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['500g Pack', '1 kg Pack']),
-      cuttingOptionsJson: JSON.stringify(['Soup Cut (Short)', 'Full Shank Cut']),
-    },
-
-    // --- Fresh Vegetables ---
-    {
-      name: 'Farm Fresh Bengaluru Tomatoes',
-      slug: 'farm-fresh-bengaluru-tomatoes',
-      description: 'Vine-ripened, naturally grown local tomatoes. Firm, juicy with the perfect tang for sambar, rasam, and everyday curries.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80',
-      badge: 'Harvested Today',
-      basePrice: 38.0,
-      unit: 'kg',
-      stockQuantity: 150,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['500g', '1 kg', '2 kg']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Crispy Nashik Red Onions',
-      slug: 'crispy-nashik-red-onions',
-      description: 'Crisp, firm, pungent red onions. Essential kitchen staple for gravies, tadkas, salads, and biryani garnishes.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=800&q=80',
-      badge: 'Kitchen Essential',
-      basePrice: 42.0,
-      unit: 'kg',
-      stockQuantity: 180,
-      isAvailable: true,
-      isFeatured: false,
-      optionsJson: JSON.stringify(['1 kg', '2 kg', '5 kg Bag']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Fresh Farm Spinach / Palak',
-      slug: 'fresh-farm-spinach-palak',
-      description: 'Fresh tender green spinach leaves harvested early morning from Hoskote farm belts. Washed, soil-free, and nutrient packed.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80',
-      badge: 'Farm Greens',
-      basePrice: 25.0,
-      unit: 'bunch',
-      stockQuantity: 95,
-      isAvailable: true,
-      isFeatured: true,
-      optionsJson: JSON.stringify(['1 Bunch (250g)', '2 Bunches (500g)']),
-      cuttingOptionsJson: null,
-    },
-    {
-      name: 'Crunchy French Beans',
-      slug: 'crunchy-french-beans',
-      description: 'Crisp, slender, tender green beans. Stringless, hand-picked, and delicious in stir-fries, poriyal, and mixed vegetable curries.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=800&q=80',
-      badge: 'Fresh Pick',
-      basePrice: 54.0,
-      unit: 'pack',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Tender Fillets', 'Bite-Size Tikka Cubes', 'Butterfly Steaks']),
       stockQuantity: 70,
-      isAvailable: true,
       isFeatured: false,
-      optionsJson: JSON.stringify(['250g Pack', '500g Pack', '1 kg Pack']),
-      cuttingOptionsJson: null,
     },
     {
-      name: 'Sweet Ooty Carrots',
-      slug: 'sweet-ooty-carrots',
-      description: 'Naturally sweet, crunchy high-altitude Ooty carrots. Deep orange color, rich in beta-carotene, ideal for raw salads, juices, and halwa.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5c317?auto=format&fit=crop&w=800&q=80',
-      badge: 'Ooty Grown',
-      basePrice: 48.0,
-      unit: 'pack',
-      stockQuantity: 85,
-      isAvailable: true,
+      name: 'Tender Chicken — Drumsticks',
+      slug: 'tender-chicken-drumsticks',
+      description: 'Plump, succulent raw tender chicken drumsticks cleaned and trimmed at the knuckle for juiciest kebabs and fry-ups.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-drumsticks.jpg',
+      badge: 'Tender Chicken',
+      basePrice: 315.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Tangdi Drumsticks', 'Lollipop Cut', 'Lightly Scored for Marinade']),
+      stockQuantity: 65,
       isFeatured: false,
-      optionsJson: JSON.stringify(['500g Pack', '1 kg Pack']),
-      cuttingOptionsJson: null,
     },
     {
-      name: 'Kitchen Aromatics: Green Chilli & Ginger Pack',
-      slug: 'kitchen-aromatics-chilli-ginger',
-      description: 'Fresh fiery green chillies and fragrant organic ginger roots. Freshly packed combo for everyday aromatic Indian seasoning.',
-      categoryId: catVeg.id,
-      image: 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=800&q=80',
-      badge: 'Combo Saver',
-      basePrice: 35.0,
-      unit: 'pack',
-      stockQuantity: 120,
-      isAvailable: true,
+      name: 'Tender Chicken — Whole Leg',
+      slug: 'tender-chicken-whole-leg',
+      description: 'Softest dark-meat whole chicken legs combining drumstick and thigh on the bone for succulent roasting and pressure cooking.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-whole-leg.jpg',
+      badge: 'Tender Chicken',
+      basePrice: 310.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Whole Leg (Skin-On)', 'Whole Leg (Skinless)']),
+      stockQuantity: 60,
       isFeatured: false,
-      optionsJson: JSON.stringify(['200g Combo Pack']),
+    },
+    {
+      name: 'Tender Chicken — Curry Cut (Bone-In)',
+      slug: 'tender-chicken-curry-cut',
+      description: 'All-in young bird curry mix cleanly cut with bones to impart deep rich flavour into pulav, sukka, and Sunday curries.',
+      categoryId: chickenCat.id,
+      image: '/images/products/tender-chicken-curry-cut.jpg',
+      badge: 'Tender Chicken',
+      basePrice: 260.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Homestyle Curry Cut', 'Large Biryani Pieces']),
+      stockQuantity: 75,
+      isFeatured: false,
+    },
+
+    // ======================== COUNTRY & PURE NATI CHICKEN (5 CUTS) ========================
+    {
+      name: 'Country Cross — Skinless Curry Cut',
+      slug: 'country-cross-skinless-curry-cut',
+      description: 'Semi free-range country crossbird meat combining richer rural depth with faster tenderness, completely skinless and cleaned.',
+      categoryId: chickenCat.id,
+      image: '/images/products/country-cross-skinless-curry-cut.jpg',
+      badge: 'Country Cross',
+      basePrice: 410.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Small Curry Cut (Skinless)', 'Medium Biryani Cut']),
+      stockQuantity: 55,
+      isFeatured: false,
+    },
+    {
+      name: 'Country Cross — With Skin Curry Cut',
+      slug: 'country-cross-with-skin-curry-cut',
+      description: 'Traditional turmeric-cleaned Country Cross curry cuts with natural fat and firm outer skin for deeply aromatic rustic gravies.',
+      categoryId: chickenCat.id,
+      image: '/images/products/country-cross-with-skin-curry-cut.jpg',
+      badge: 'Country Cross',
+      basePrice: 395.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Village Style Curry Cut (With Skin)', 'Pepper Dry Cut']),
+      stockQuantity: 50,
+      isFeatured: false,
+    },
+    {
+      name: 'Pure Nati — Classic Curry Cut',
+      slug: 'pure-nati-curry-cut',
+      description: 'Authentic backyard free-range Desi Nati Koli — dark, lean, deeply flavorful bone-in cuts prized for traditional Karnataka Nati Chicken Saaru.',
+      categoryId: chickenCat.id,
+      image: '/images/products/pure-nati-curry-cut.jpg',
+      badge: '100% Pure Nati Koli',
+      basePrice: 540.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Traditional Nati Saaru Cut', 'Turmeric Singed Small Cut']),
+      stockQuantity: 45,
+      isFeatured: true,
+    },
+    {
+      name: 'Pure Nati — Skinless Curry Cut',
+      slug: 'pure-nati-skinless-curry-cut',
+      description: 'Slow-grown indigenous free-range Nati chicken cleanly dressed skinless for wholesome lean protein with unmistakable earthy taste.',
+      categoryId: chickenCat.id,
+      image: '/images/products/pure-nati-skinless-curry-cut.jpg',
+      badge: 'Pure Nati • Skinless',
+      basePrice: 575.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['Skinless Nati Curry Pieces', 'Pepper Masala Small Pieces']),
+      stockQuantity: 40,
+      isFeatured: false,
+    },
+    {
+      name: 'Pure Nati — With Skin Curry Cut',
+      slug: 'pure-nati-with-skin-curry-cut',
+      description: 'Village-style flame-singed and turmeric-washed Pure Nati chicken with skin attached for authentic celebratory pulav and Ragi Mudde meals.',
+      categoryId: chickenCat.id,
+      image: '/images/products/pure-nati-with-skin-curry-cut.jpg',
+      badge: 'Turmeric Singed Nati',
+      basePrice: 530.0,
+      unit: 'kg',
+      optionsJson: standardChickenWeights,
+      cuttingOptionsJson: JSON.stringify(['With Skin Traditional Cut', 'Medium Celebration Cut']),
+      stockQuantity: 45,
+      isFeatured: false,
+    },
+
+    // ======================== MINCE & FARM EGGS (2) ========================
+    {
+      name: 'Fresh Chicken Keema (Finely Minced Breast)',
+      slug: 'fresh-chicken-keema-mince',
+      description: 'Freshly ground lean chicken breast & thigh meat with zero fillers or added water — perfect raw keema for parathas, cutlets, and koftas.',
+      categoryId: chickenCat.id,
+      image: '/images/products/fresh-chicken-keema-mince.jpg',
+      badge: 'Freshly Minced',
+      basePrice: 365.0,
+      unit: 'kg',
+      optionsJson: JSON.stringify(['500g', '1 kg']),
+      cuttingOptionsJson: JSON.stringify(['Fine Smooth Mince', 'Coarse Textured Keema']),
+      stockQuantity: 60,
+      isFeatured: false,
+    },
+    {
+      name: 'Free-Range Farm Country Eggs (Desi)',
+      slug: 'farm-fresh-country-eggs',
+      description: 'Naturally laid free-range eggs from forage-fed hens featuring firm shells and vibrant deep-orange nutrient-dense yolks.',
+      categoryId: chickenCat.id,
+      image: '/images/products/farm-fresh-country-eggs.jpg',
+      badge: 'Cage-Free Desi',
+      basePrice: 120.0,
+      unit: 'pack',
+      optionsJson: JSON.stringify(['10 Eggs Fresh Pack']),
       cuttingOptionsJson: null,
+      stockQuantity: 100,
+      isFeatured: false,
+    },
+
+    // ======================== RAW GOAT MUTTON (4) ========================
+    {
+      name: 'Tender Goat Mutton — Curry Cut (Bone-In)',
+      slug: 'premium-goat-mutton-curry-cut',
+      description: 'Pasture-fed young Bannur-belt goat shoulder, rib & leg cubes freshly butchered chilled — clean pink raw meat with ideal bone-to-meat ratio.',
+      categoryId: muttonCat.id,
+      image: '/images/products/goat-mutton-curry-cut.jpg',
+      badge: 'Pasture-Fed Goat',
+      basePrice: 860.0,
+      unit: 'kg',
+      optionsJson: muttonWeights,
+      cuttingOptionsJson: JSON.stringify(['Standard Curry Cut (Medium)', 'Small Homestyle Pieces', 'Shoulder-Heavy Mix']),
+      stockQuantity: 65,
+      isFeatured: true,
+    },
+    {
+      name: 'Goat Mutton — Royal Biryani Cut',
+      slug: 'goat-mutton-biryani-cut',
+      description: 'Selected larger bone-in goat rib, front-leg shank & shoulder blocks crafted to hold texture cleanly through slow dum biryani cooking.',
+      categoryId: muttonCat.id,
+      image: '/images/products/mutton-biryani-cut.jpg',
+      badge: 'Dum Biryani Cut',
+      basePrice: 920.0,
+      unit: 'kg',
+      optionsJson: muttonWeights,
+      cuttingOptionsJson: JSON.stringify(['Large Bone-In Biryani Cut', 'Medium Dum Pieces']),
+      stockQuantity: 50,
+      isFeatured: false,
+    },
+    {
+      name: 'Raw Goat Chops & Prime Shoulder Cut',
+      slug: 'mutton-prime-shoulder-chops',
+      description: 'Thick raw marbled butcher-trimmed red meat chops and bone-in steaks cut fresh daily for pan-searing, pepper chops, and slow roasts.',
+      categoryId: muttonCat.id,
+      image: '/images/products/lamb-mutton-shoulder-chop.jpg',
+      badge: 'Prime Raw Cut',
+      basePrice: 950.0,
+      unit: 'kg',
+      optionsJson: muttonWeights,
+      cuttingOptionsJson: JSON.stringify(['Thick Bone-In Chops', 'Diced Boneless Cubes']),
+      stockQuantity: 40,
+      isFeatured: false,
+    },
+    {
+      name: 'Fresh Marrow & Soup Bones (Nalli / Paya)',
+      slug: 'mutton-marrow-soup-bones',
+      description: 'Cleanly sawed raw femur marrow bones & shank joints rich in natural bone marrow and collagen for healing broths, shorba, and paya.',
+      categoryId: muttonCat.id,
+      image: '/images/products/mutton-soup-marrow-bones.jpg',
+      badge: 'Marrow Broth Cut',
+      basePrice: 440.0,
+      unit: 'kg',
+      optionsJson: JSON.stringify(['500g', '1 kg']),
+      cuttingOptionsJson: JSON.stringify(['Cross-Cut Marrow Rounds', 'Split Broth & Paya Bones']),
+      stockQuantity: 45,
+      isFeatured: false,
     },
   ];
 
-  for (const p of productsData) {
-    await prisma.product.create({ data: p });
+  const createdProducts = {};
+  for (const prod of products) {
+    const created = await prisma.product.create({ data: prod });
+    createdProducts[prod.slug] = created;
   }
 
-  console.log(`Created ${productsData.length} Sample Products across 4 Categories`);
+  // 4. Create Sample Delivered Order for Demo Customer
+  const milkProd = createdProducts['namma-farm-fresh-cow-milk'];
+  const chickenProd = createdProducts['fresh-chicken-skinless-curry-cut'];
 
-  // 6. Create Default Store Settings
-  await prisma.storeSetting.create({
-    data: {
-      id: 'default',
-      storeName: 'Pure Picks',
-      tagline: 'Pure Milk • Healthy Life',
-      location: 'Bengaluru, Karnataka',
-      phone: '+91 98765 43210',
-      email: 'care@purepicks.com',
-      minOrderValue: 199.0,
-      deliveryFee: 35.0,
-      freeDeliveryThreshold: 499.0,
-      isStoreOpen: true,
-      isCodEnabled: true,
-      isRazorpayEnabled: true,
-      deliverySlotsJson: JSON.stringify([
-        'Early Morning (6:00 AM - 8:00 AM)',
-        'Morning Slot (8:30 AM - 11:30 AM)',
-        'Evening Slot (4:00 PM - 7:00 PM)',
-        'Express Delivery (Within 60 Mins)',
-      ]),
-    },
-  });
-
-  // 7. Seed Initial Order & Notification for Customer
-  const sampleProduct1 = await prisma.product.findFirst({ where: { slug: 'namma-farm-fresh-cow-milk' } });
-  const sampleProduct2 = await prisma.product.findFirst({ where: { slug: 'tender-farm-broiler-chicken' } });
-
-  const order1 = await prisma.order.create({
+  await prisma.order.create({
     data: {
       orderNumber: 'ND-2026-7842',
       userId: customer.id,
-      status: 'DISPATCHED',
-      paymentMethod: 'COD',
-      paymentStatus: 'PENDING',
-      subtotal: 508.0,
-      deliveryFee: 0.0,
-      discount: 50.0,
-      totalAmount: 458.0,
-      deliveryAddress: JSON.stringify({
-        recipientName: 'Ananya Sharma',
-        phone: '+91 98450 12345',
-        houseNumber: 'Flat 302, Green Meadows',
-        street: '12th Main Road, HAL 2nd Stage',
-        area: 'Indiranagar',
-        city: 'Bengaluru',
-        pincode: '560038',
-      }),
-      deliverySlot: 'Morning Slot (8:30 AM - 11:30 AM)',
+      status: 'DELIVERED',
+      paymentMethod: 'ONLINE',
+      paymentStatus: 'PAID',
+      deliverySlot: 'Early Morning (6:00 AM - 8:00 AM)',
       deliveryDate: 'Today',
-      orderNotes: 'Please ring bell twice upon arrival',
+      subtotal: 394.0,
+      deliveryFee: 0.0,
+      discount: 0.0,
+      totalAmount: 394.0,
+      deliveryAddress: JSON.stringify(defaultAddress),
+      inventoryReserved: true,
+      inventoryRestored: false,
       items: {
         create: [
           {
-            productId: sampleProduct1.id,
-            productName: sampleProduct1.name,
-            productImage: sampleProduct1.image,
-            unit: 'litre',
-            selectedWeight: '2 Litres',
-            selectedCut: null,
-            unitPrice: 136.0,
-            quantity: 1,
-            totalPrice: 136.0,
+            productId: milkProd.id,
+            productName: milkProd.name,
+            productImage: milkProd.image,
+            unit: milkProd.unit,
+            quantity: 2,
+            selectedWeight: '1 Litre',
+            unitPrice: 72.0,
+            totalPrice: 144.0,
           },
           {
-            productId: sampleProduct2.id,
-            productName: sampleProduct2.name,
-            productImage: sampleProduct2.image,
-            unit: 'kg',
-            selectedWeight: '1 kg',
-            selectedCut: 'Curry Cut (Skinless)',
-            unitPrice: 220.0,
+            productId: chickenProd.id,
+            productName: chickenProd.name,
+            productImage: chickenProd.image,
+            unit: chickenProd.unit,
             quantity: 1,
-            totalPrice: 220.0,
+            selectedWeight: '1 kg',
+            selectedCut: 'Standard Curry Cut (12-14 pcs)',
+            unitPrice: 250.0,
+            totalPrice: 250.0,
           },
         ],
       },
     },
   });
 
-  // Notifications
-  await prisma.notification.createMany({
-    data: [
-      {
-        userId: customer.id,
-        title: 'Order Dispatched 🚚',
-        message: 'Your order #ND-2026-7842 is out for delivery with our fresh delivery associate. Track status in your account.',
-        type: 'ORDER_STATUS',
-        orderId: order1.id,
-        isRead: false,
-      },
-      {
-        userId: customer.id,
-        title: 'Order Confirmed ✅',
-        message: 'Pure Picks has received your morning order #ND-2026-7842. Preparing your fresh cuts & pure milk.',
-        type: 'ORDER_STATUS',
-        orderId: order1.id,
-        isRead: true,
-      },
-      {
-        userId: customer.id,
-        title: 'Welcome to Pure Picks! 🥛',
-        message: 'Enjoy ₹50 OFF on your first fresh grocery order using code NAMMA50 at checkout.',
-        type: 'PROMOTION',
-        isRead: true,
-      },
-    ],
-  });
-
-  console.log('Seeded Sample Order & Notifications');
-  console.log('--- SEEDING COMPLETED SUCCESSFULLY ---');
+  console.log(`Seed complete! Created 3 categories and ${products.length} strictly raw products.`);
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error('Seed error:', e);
     process.exit(1);
   })
   .finally(async () => {

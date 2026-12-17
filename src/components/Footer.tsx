@@ -20,7 +20,7 @@ export default function Footer() {
       {/* Background panoramic pasture image with dark overlay */}
       <div className="absolute inset-0 z-0 opacity-15 pointer-events-none">
         <Image
-          src="https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=1920&q=80"
+          src="/images/banners/farm-footer-bg.jpg"
           alt="Karnataka Dairy Farm"
           fill
           className="object-cover object-bottom"
@@ -78,7 +78,7 @@ export default function Footer() {
           <div className="space-y-4 md:col-span-1">
             <NammaLogo size="lg" white={true} />
             <p className="text-xs text-emerald-100/90 leading-relaxed">
-              Bengaluru&apos;s trusted local source for fresh dairy, hygienic farm chicken, tender mutton, and daily harvested vegetables. Sourced directly from local farmers and delivered in cold-chain safety.
+              Bengaluru&apos;s trusted local source for fresh dairy, hygienic farm chicken, and tender mutton. Sourced directly from local farmers and delivered in cold-chain safety.
             </p>
             <div className="pt-2 text-xs text-emerald-300 font-semibold flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -115,11 +115,6 @@ export default function Footer() {
               <li>
                 <Link href="/products?category=fresh-meat" className="hover:text-white transition">
                   Tender Goat Mutton &amp; Keema Cuts
-                </Link>
-              </li>
-              <li>
-                <Link href="/products?category=fresh-vegetables" className="hover:text-white transition">
-                  Farm Fresh Daily Vegetables
                 </Link>
               </li>
             </ul>

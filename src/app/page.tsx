@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import ProductCard from '@/components/ProductCard';
-import HomeBundleBuilder from '@/components/HomeBundleBuilder';
+import HomeBundleBuilder, { BundleProduct } from '@/components/HomeBundleBuilder';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,14 +35,62 @@ export default async function HomePage() {
   const featuredProducts = await prisma.product.findMany({
     where: { isAvailable: true, isFeatured: true },
     include: { category: true },
+    orderBy: { createdAt: 'asc' },
     take: 8,
   });
 
-  const allProducts = await prisma.product.findMany({
+  const totalProductsCount = await prisma.product.count({
     where: { isAvailable: true },
-    include: { category: true },
-    take: 12,
   });
+
+  const bundleConfigs = [
+    { slug: 'namma-farm-fresh-cow-milk', weight: '1 Litre', multiplier: 1, originalPrice: 78, cut: null },
+    { slug: 'farm-fresh-malai-paneer', weight: '250g', multiplier: 0.25, originalPrice: 135, cut: null },
+    { slug: 'fresh-chicken-skinless-curry-cut', weight: '500g', multiplier: 0.5, originalPrice: 140, cut: 'Standard Curry Cut (12-14 pcs)' },
+    { slug: 'premium-goat-mutton-curry-cut', weight: '500g', multiplier: 0.5, originalPrice: 465, cut: 'Standard Curry Cut (Medium)' },
+  ];
+
+  const bundleDbProducts = await prisma.product.findMany({
+    where: {
+      isAvailable: true,
+      slug: { in: bundleConfigs.map((b) => b.slug) },
+    },
+    include: { category: true },
+  });
+
+  const bundleItems: BundleProduct[] = bundleConfigs
+    .map((cfg) => {
+      const p = bundleDbProducts.find((item) => item.slug === cfg.slug);
+      if (!p) return null;
+      return {
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        category: p.category?.name || 'Farm Fresh',
+        weight: cfg.weight,
+        cut: cfg.cut,
+        price: Math.round(p.basePrice * cfg.multiplier),
+        originalPrice: cfg.originalPrice,
+        image: p.image,
+        productData: {
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          description: p.description,
+          categoryId: p.categoryId,
+          image: p.image,
+          badge: p.badge,
+          basePrice: p.basePrice,
+          unit: p.unit,
+          optionsJson: p.optionsJson,
+          cuttingOptionsJson: p.cuttingOptionsJson,
+          stockQuantity: p.stockQuantity,
+          isAvailable: p.isAvailable,
+          isFeatured: p.isFeatured,
+        },
+      };
+    })
+    .filter(Boolean) as BundleProduct[];
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-20 overflow-hidden">
@@ -51,7 +99,7 @@ export default async function HomePage() {
         {/* Pastoral Farm Background Image with Aesthetic Cow in Sunlit Pasture */}
         <div className="absolute inset-0 z-0">
           <Image
-            src="https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=1920&q=80"
+            src="/images/banners/hero-pasture-cow.jpg"
             alt="Pure Picks Fresh Cow in Green Pasture"
             fill
             priority
@@ -98,7 +146,7 @@ export default async function HomePage() {
 
               {/* Main Headline */}
               <h1 className="font-display font-black text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-[1.12] drop-shadow-md">
-                Pure Milk, Fresh Meat &amp; Farm Veggies. <br />
+                Pure Milk &amp; Fresh Meat. <br />
                 <span className="text-emerald-300 underline decoration-emerald-500/50 decoration-wavy decoration-2">
                   Direct from Nature.
                 </span>
@@ -106,7 +154,7 @@ export default async function HomePage() {
 
               {/* Tagline & Subtitle */}
               <p className="text-base sm:text-lg text-emerald-100/90 max-w-2xl leading-relaxed drop-shadow-sm font-normal">
-                <strong className="text-white font-bold">Pure Picks</strong> brings purity from Karnataka farms directly to your dining table. 100% pure raw unadulterated cow milk, antibiotic-free chicken cuts, tender pasture-fed goat mutton, and dawn-harvested fresh vegetables.
+                <strong className="text-white font-bold">Pure Picks</strong> brings purity from Karnataka farms directly to your dining table. 100% pure raw unadulterated cow milk, antibiotic-free chicken cuts, and tender pasture-fed goat mutton.
               </p>
 
               {/* CTA Buttons */}
@@ -211,31 +259,30 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. FOUR MAIN PRODUCT CATEGORIES WITH RICH PHOTOGRAPHY BACKDROPS */}
+      {/* 2. THREE MAIN PRODUCT CATEGORIES WITH RICH PHOTOGRAPHY BACKDROPS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-emerald-700 font-extrabold text-xs uppercase tracking-widest block mb-1">
             Pure Farm Sourced
           </span>
           <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-gray-900">
-            Explore Our Four Signature Categories
+            Explore Our Three Signature Categories
           </h2>
           <p className="text-gray-600 text-xs sm:text-sm mt-2">
-            Each category is harvested, chilled, and prepared under strict hygiene standards for doorstep Bengaluru delivery.
+            Each category is sourced, chilled, and prepared under strict hygiene standards for doorstep Bengaluru delivery.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {categories.map((cat) => {
             // Assign rich photographic backgrounds
             const catImages: Record<string, string> = {
-              'fresh-milk-dairy': 'https://images.unsplash.com/photo-1528750997573-59b89d56f4f7?auto=format&fit=crop&w=800&q=80',
-              'fresh-chicken': 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?auto=format&fit=crop&w=800&q=80',
-              'fresh-meat': 'https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=800&q=80',
-              'fresh-vegetables': 'https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?auto=format&fit=crop&w=800&q=80',
+              'fresh-milk-dairy': '/images/banners/cat-dairy.jpg',
+              'fresh-chicken': '/images/banners/cat-chicken.jpg',
+              'fresh-meat': '/images/banners/cat-mutton.jpg',
             };
 
-            const bgImg = catImages[cat.slug] || cat.image || 'https://images.unsplash.com/photo-1550583724-b2692b85b150';
+            const bgImg = catImages[cat.slug] || cat.image || '/images/banners/cat-dairy.jpg';
 
             return (
               <Link
@@ -261,7 +308,6 @@ export default async function HomePage() {
                     {cat.slug === 'fresh-milk-dairy' && 'Daily Farm Milking'}
                     {cat.slug === 'fresh-chicken' && 'Antibiotic Free'}
                     {cat.slug === 'fresh-meat' && 'Pasture-Fed Cuts'}
-                    {cat.slug === 'fresh-vegetables' && 'Dawn Harvested'}
                   </span>
                 </div>
 
@@ -296,7 +342,7 @@ export default async function HomePage() {
 
       {/* 3. INTERACTIVE BUNDLE BUILDER SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <HomeBundleBuilder />
+        <HomeBundleBuilder items={bundleItems} />
       </section>
 
       {/* 4. FEATURED BEST SELLERS GRID */}
@@ -318,7 +364,7 @@ export default async function HomePage() {
             href="/products"
             className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 group shrink-0"
           >
-            <span>View All {allProducts.length} Products</span>
+            <span>View All {totalProductsCount} Products</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -336,7 +382,7 @@ export default async function HomePage() {
           {/* Background image of Karnataka countryside */}
           <div className="absolute inset-0 z-0">
             <Image
-              src="https://images.unsplash.com/photo-1498408040764-ab6eb772a145?auto=format&fit=crop&w=1600&q=80"
+              src="/images/banners/pasture-process-bg.jpg"
               alt="Pasture Landscape"
               fill
               className="object-cover object-center"
@@ -456,15 +502,89 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-5 relative">
-              <div className="relative aspect-square w-full rounded-2xl overflow-hidden shadow-2xl border-2 border-white/10">
+              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden shadow-2xl border-2 border-white/15 bg-[#f9f6ec]">
                 <Image
-                  src="https://images.unsplash.com/photo-1603048588665-791ca8aea617?auto=format&fit=crop&w=800&q=80"
-                  alt="Fresh Meat Butchery"
+                  src="/images/banners/butchery-showcase.jpg"
+                  alt="Raw Goat Mutton Biryani Cut Tray"
                   fill
                   className="object-cover"
                   unoptimized
                 />
               </div>
+            </div>
+          </div>
+
+          {/* POULTRY & COUNTRY CHICKEN BUTCHER CUT GUIDE SHOWCASE */}
+          <div className="mt-10 pt-8 border-t border-white/10 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+                  17 Precision Raw Poultry Cuts • Zero Cooked Items
+                </span>
+                <h3 className="font-display font-extrabold text-xl sm:text-2xl text-white mt-1">
+                  Fresh Chicken, Tender Spring Chicken &amp; Free-Range Nati Koli
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/products?category=fresh-chicken&cutGroup=fresh"
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-bold text-white transition"
+                >
+                  Fresh Chicken (6 Cuts)
+                </Link>
+                <Link
+                  href="/products?category=fresh-chicken&cutGroup=tender"
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-bold text-white transition"
+                >
+                  Tender Chicken (6 Cuts)
+                </Link>
+                <Link
+                  href="/products?category=fresh-chicken&cutGroup=country"
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-bold text-white transition"
+                >
+                  Country &amp; Nati (5 Cuts)
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Link
+                href="/products?category=fresh-chicken&cutGroup=fresh"
+                className="group block rounded-2xl overflow-hidden bg-[#f9f6ec] border border-white/15 shadow-lg hover:ring-2 hover:ring-rose-400 transition"
+              >
+                <div className="relative aspect-[16/9] w-full">
+                  <Image
+                    src="/images/banners/fresh-tender-chicken-guide.jpg"
+                    alt="Fresh Chicken and Tender Chicken Raw Cut Guide"
+                    fill
+                    className="object-contain p-1.5"
+                    unoptimized
+                  />
+                </div>
+                <div className="px-4 py-2.5 bg-slate-900/90 flex items-center justify-between text-xs font-bold text-emerald-200">
+                  <span>Shop 12 Fresh &amp; Tender Chicken Tray Cuts</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </Link>
+
+              <Link
+                href="/products?category=fresh-chicken&cutGroup=country"
+                className="group block rounded-2xl overflow-hidden bg-[#f9f6ec] border border-white/15 shadow-lg hover:ring-2 hover:ring-rose-400 transition"
+              >
+                <div className="relative aspect-[16/9] w-full">
+                  <Image
+                    src="/images/banners/country-chicken-guide.jpg"
+                    alt="Country Cross and Pure Nati Koli Raw Cut Guide"
+                    fill
+                    className="object-contain p-1.5"
+                    unoptimized
+                  />
+                </div>
+                <div className="px-4 py-2.5 bg-slate-900/90 flex items-center justify-between text-xs font-bold text-emerald-200">
+                  <span>Shop 5 Country Cross &amp; Pure Nati Cuts</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </Link>
             </div>
           </div>
         </div>
@@ -553,7 +673,7 @@ export default async function HomePage() {
           <div className="bg-white p-6 rounded-3xl border border-emerald-100 shadow-sm space-y-3">
             <div className="flex items-center gap-1 text-amber-500 text-sm">★★★★★</div>
             <p className="text-xs text-gray-600 leading-relaxed italic">
-              &quot;The fresh spinach and Ooty carrots are so crisp compared to regular store apps. You can tell they were harvested this morning. Total value for money!&quot;
+              &quot;The skinless curry-cut chicken and fresh malai paneer are consistently hygienic, soft, and cleanly packed. You can tell everything is fresh and chemical-free!&quot;
             </p>
             <div className="pt-2 border-t border-gray-100">
               <p className="font-bold text-gray-900 text-xs">Deepa Hegde</p>

@@ -152,7 +152,7 @@ export default function CartDrawer() {
                 </div>
                 <h3 className="font-display font-bold text-gray-800 text-base">Your Cart is Empty</h3>
                 <p className="text-xs text-gray-500 max-w-xs">
-                  Fill your basket with pure farm milk, tender chicken cuts, fresh mutton, and farm-picked veggies!
+                  Fill your basket with pure farm milk, tender chicken cuts, and fresh mutton!
                 </p>
                 <button
                   onClick={() => setIsCartOpen(false)}

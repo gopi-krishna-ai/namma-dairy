@@ -145,7 +145,7 @@ export default function Navbar() {
           <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md relative">
             <input
               type="text"
-              placeholder="Search farm fresh milk, chicken, mutton, veggies..."
+              placeholder="Search farm fresh milk, chicken, mutton..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-gray-50 border border-gray-200 rounded-full pl-10 pr-10 py-2 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 transition"
@@ -343,7 +343,7 @@ export default function Navbar() {
         <form onSubmit={handleSearchSubmit} className="mt-3 md:hidden relative">
           <input
             type="text"
-            placeholder="Search milk, chicken, mutton, veggies..."
+            placeholder="Search milk, chicken, mutton..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-gray-50 border border-gray-200 rounded-full pl-9 pr-8 py-1.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
@@ -368,9 +368,6 @@ export default function Navbar() {
           </Link>
           <Link href="/products?category=fresh-meat" className="hover:text-brand-600 transition flex items-center gap-1.5">
             🥩 Fresh Meat (Mutton)
-          </Link>
-          <Link href="/products?category=fresh-vegetables" className="hover:text-brand-600 transition flex items-center gap-1.5">
-            🥬 Fresh Vegetables
           </Link>
         </div>
       </nav>
@@ -401,13 +398,6 @@ export default function Navbar() {
             className="block py-1.5 text-gray-700 hover:text-brand-600 font-medium"
           >
             🥩 Fresh Meat (Tender Mutton)
-          </Link>
-          <Link
-            href="/products?category=fresh-vegetables"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block py-1.5 text-gray-700 hover:text-brand-600 font-medium"
-          >
-            🥬 Farm-Picked Fresh Vegetables
           </Link>
 
           <div className="pt-3 border-t border-gray-100 space-y-2">
